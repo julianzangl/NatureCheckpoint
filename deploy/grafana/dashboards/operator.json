@@ -7,7 +7,7 @@
   "timezone": "Europe/Madrid",
   "refresh": "30s",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "time": {
     "from": "now-24h",
     "to": "now"
@@ -120,7 +120,7 @@
             "type": "influxdb",
             "uid": "influxdb"
           },
-          "query": "from(bucket: \"environment\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"device_health\")\n  |> last()\n  |> pivot(rowKey: [\"station_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> keep(columns: [\"station_id\", \"_time\", \"cpu_temp\", \"load1\", \"uptime_s\"])\n  |> rename(columns: {station_id: \"Station\", _time: \"Reported\", cpu_temp: \"CPU °C\", load1: \"Load\", uptime_s: \"Uptime s\"})"
+          "query": "from(bucket: \"environment\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"device_health\")\n  |> last()\n  |> pivot(rowKey: [\"_time\", \"station_id\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> keep(columns: [\"station_id\", \"_time\", \"cpu_temp\", \"load1\", \"uptime_s\"])\n  |> rename(columns: {station_id: \"Station\", _time: \"Reported\", cpu_temp: \"CPU °C\", load1: \"Load\", uptime_s: \"Uptime s\"})"
         }
       ],
       "options": {

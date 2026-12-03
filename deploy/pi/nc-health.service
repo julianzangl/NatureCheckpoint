@@ -1,6 +1,9 @@
 # Publishes one device health message (#29). Started by nc-health.timer.
 [Unit]
 Description=NatureCheckpoint device health report
+# The first run after boot must wait for the broker, or mosquitto_pub fails once.
+After=network-online.target mosquitto.service
+Wants=network-online.target
 
 [Service]
 Type=oneshot

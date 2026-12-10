@@ -54,3 +54,4 @@ Agents.md
 data/
 sensor-node/logs/
 deploy/mosquitto/passwd
+station-codes/

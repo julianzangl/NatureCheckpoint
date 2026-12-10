@@ -10,7 +10,7 @@ The demo park has **two checkpoints**. Each one has the hardware below.
 | Grove Base HAT | I2C (ADC) | Grove ports and analogue inputs | - | [#3](https://github.com/julianzangl/NatureCheckpoint/issues/3) |
 | Temperature & humidity sensor | Digital GPIO (Grove DHT11) | Comfort rating | Must be shaded from direct sun | [#4](https://github.com/julianzangl/NatureCheckpoint/issues/4) |
 | Light sensor | Analogue | Sun / shade context | Relative values only | [#5](https://github.com/julianzangl/NatureCheckpoint/issues/5) |
-| LED bar or RGB LED | Digital GPIO | Shows walk rating and sensor faults | General information only | [#8](https://github.com/julianzangl/NatureCheckpoint/issues/8) |
+| Status LED (Grove Red LED Button) | Digital GPIO | Shows walk rating and sensor faults | General information only | [#8](https://github.com/julianzangl/NatureCheckpoint/issues/8) |
 | NFC reader (M5Stack Unit RFID 2) | I2C | Check-in | Reads 13.56 MHz cards and tags; iPhones cannot be read like a card | [#9](https://github.com/julianzangl/NatureCheckpoint/issues/9) |
 | Barometer *(planned)* | I2C | Pressure trend | Not a weather forecast | [#27](https://github.com/julianzangl/NatureCheckpoint/issues/27) |
 | Sound level sensor *(planned)* | Analogue | Relative noise level | Never records audio | [#27](https://github.com/julianzangl/NatureCheckpoint/issues/27) |
@@ -24,14 +24,14 @@ The set covers the three sensor types required by the course:
 
 ## Connections
 
-> **TBD.** Fill in the exact models once wired. The ports below are the defaults from [docs/architecture.md](https://github.com/julianzangl/NatureCheckpoint/blob/main/docs/architecture.md#6-hardware-defaults). Change them here if your kit differs.
+The final wiring of the demo. In the demo one Raspberry Pi hosts both checkpoints (see [docs/architecture.md](https://github.com/julianzangl/NatureCheckpoint/blob/main/docs/architecture.md#6-hardware-defaults), D22): the sensors, the LED and the LCD serve both stations, and each station has its own NFC reader.
 
-| Component | Exact model | Default Grove port | Library | Checkpoint 1 | Checkpoint 2 |
+| Component | Exact model | Grove port | Library | Checkpoint 1 | Checkpoint 2 |
 |---|---|---|---|---|---|
-| Temperature & humidity | Grove Temperature & Humidity Sensor (DHT11) | **D18** (data on GPIO18, GPIO19 unused) | grove.py DHT driver (lab driver) | ☐ | ☐ |
-| Light | Grove Light Sensor (photoresistor) | **A2** (signal on ADC channel 2, channel 3 unused) | grove.py ADC | ☐ | ☐ |
-| LED bar / RGB LED | TBD | D16 | gpiozero | ☐ | ☐ |
-| LCD 16x2 | Grove 16x2 LCD, white on blue (`0x3E`) | **I2C** (bus 1) | grove.py | ☑ | ☐ |
+| Temperature & humidity | Grove Temperature & Humidity Sensor (DHT11) | **D18** (data on GPIO18, GPIO19 unused) | own lgpio driver (`sensors/dht_lgpio.py`) | ☑ | ☑ (shared) |
+| Light | Grove Light Sensor (photoresistor) | **A2** (signal on ADC channel 2, channel 3 unused) | grove.py ADC (HAT at I2C `0x08`) | ☑ | ☑ (shared) |
+| Status LED | Grove Red LED Button (LED on GPIO16, button on GPIO17 unused) | **D16** | gpiozero (`[led] type = "single"`) | ☑ | ☑ (shared) |
+| LCD 16x2 | Grove 16x2 LCD (JHD1802), white on blue (`0x3E`) | **I2C** (bus 1) | grove.py | ☑ | ☑ (shared) |
 | NFC reader 1 | M5Stack Unit RFID 2, WS1850S (`0x28`) | **I2C** (bus 1) | RC522-compatible, over I2C | ☑ | - |
 | NFC reader 2 | M5Stack Unit RFID 2, WS1850S (`0x28`) | **D22** (software I2C, bus 3) | RC522-compatible, over I2C | - | ☑ |
 
@@ -46,7 +46,7 @@ Add a photo or diagram of the wiring of each checkpoint here.
 | Model | Grove Temperature & Humidity Sensor, DHT11 (single-wire digital) |
 | Grove port | **D18** on the Base HAT. The socket carries GPIO18 and GPIO19; the DHT data line is GPIO18. |
 | Code | `sensor-node/nc_sensor/sensors/temp_humidity.py`, class `TempHumiditySensor` |
-| Driver | `grove.grove_temperature_humidity_sensor.DHT` from grove.py (same as in the labs) |
+| Driver | Our own lgpio driver, `sensor-node/nc_sensor/sensors/dht_lgpio.py`. grove.py has no DHT11 module, and RPi.GPIO-based drivers miss edges on the Pi 5. |
 | Range accepted | -20 to 50 °C, 0 to 100 % (other values are dropped as implausible) |
 
 `TempHumiditySensor().read()` returns `{"temperature": float | None, "humidity": float | None}` in °C and %. A failed read is retried 3 times with 2 s between tries (the DHT11 needs at least 1 s between reads). After that both values are `None`; the sensor never raises into the main loop.

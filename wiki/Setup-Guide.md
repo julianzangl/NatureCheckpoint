@@ -126,6 +126,7 @@ The demo Pi has InfluxDB 2, Grafana and Mosquitto (anonymous, port 1883) install
 
 - **Cards (main flow):** tap any 13.56 MHz card on reader 1 (`station-1`) or reader 2 (`station-2`). The LCD shows `Stamp! 1/6`, then `Stamp! 2/6` and so on. Needs `DEVICE_TOKEN` (same value for sensor node and backend) and `CARD_SALT` in `.env` ([#9](https://github.com/julianzangl/NatureCheckpoint/issues/9)).
 - **Phones:** connect the phone to the same network as the Pi (e.g. the Pi and the phone on one hotspot) and open `http://abc.local:8000/c/station-1` or `http://<pi-ip>:8000/c/station-1`. There is no public URL in the MVP.
+- **QR codes and NFC stickers** with that URL: `python tools/make_station_codes.py --base-url http://abc.local:8000` writes one SVG per station into `station-codes/` (git-ignored). Printing the codes and writing the stickers is described in [Hardware and Wiring](Hardware-and-Wiring#phone-check-in-qr-code-and-nfc-sticker).
 
 ## Configuration
 

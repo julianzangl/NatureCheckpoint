@@ -78,7 +78,7 @@ sequenceDiagram
     P-->>V: LCD "Stamp! 4/6"
 ```
 
-**Phone in the browser:** the visitor opens `/c/<station_id>` on a phone in the same network as the Pi. The page calls `POST /api/checkins`; the visitor is the random ID in the `nc_visitor` cookie. Same rules, the result is shown on the page.
+**Phone in the browser:** the visitor scans the station's QR code or taps its NFC sticker, which opens `/c/<station_id>` on a phone in the same network as the Pi. The page calls `POST /api/checkins`; the visitor is the random ID in the `nc_visitor` cookie. Same rules, the result is shown on the page.
 
 Phones cannot use the reader itself: they show it a new random ID on every tap, and iPhones cannot be read like a card. The Pi detects random IDs and creates no check-in.
 

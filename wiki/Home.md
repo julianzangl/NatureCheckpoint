@@ -1,10 +1,10 @@
 # NatureCheckpoint Wiki
 
-NatureCheckpoint is a network of small IoT checkpoints in green spaces in Bilbao. Visitors tap their phone at a checkpoint to collect a digital stamp, and monthly stamps unlock a (simulated) reward. Each checkpoint also measures local environmental conditions, rates them as *good / fair / poor for a walk* and shows the rating on an LED.
+NatureCheckpoint is a network of small IoT checkpoints in green spaces in Bilbao. Visitors tap a card on a checkpoint's NFC reader (or open its check-in page on their phone) to collect a digital stamp, and monthly stamps unlock a (simulated) reward. Each checkpoint also measures local environmental conditions, rates them as *good / fair / poor for a walk* and shows the rating on an LED and an LCD.
 
 The MVP demonstrates **one demo park with two checkpoints**.
 
-> **Status:** Sprint 1 (3 Nov → 17 Nov 2026). Pages describe the planned design. Sections marked **TBD** are completed as the linked issues are done.
+> **Status:** MVP complete (Sprint 3, release `v1.0`), tested end to end on a Raspberry Pi 5. The pages describe what is implemented; planned extensions are marked as future work.
 
 ## Pages
 

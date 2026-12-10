@@ -62,4 +62,6 @@ Open Data Euskadi (air quality) and Bilbao Open Data (Anillo Verde route) were e
 | Tool | Purpose |
 |---|---|
 | i2c-tools | `i2cdetect`, `i2cget` to check the I2C devices on the Pi |
+| segno | QR codes for the station check-in URLs (`tools/make_station_codes.py`) |
+| NFC Tools (mobile app) | Write and lock the NFC stickers with the check-in URL |
 | httpx | Pi provisioning script (`deploy/pi/provision_native.py`) |

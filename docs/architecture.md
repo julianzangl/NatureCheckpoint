@@ -57,7 +57,7 @@ flowchart LR
 | D11 | Dashboards | **Grafana**. The data source and dashboards are **provisioned from files** in `deploy/grafana/`. | Reproducible: `docker compose up`, or `deploy/pi/provision_native.py` on the Pi, shows the dashboards without clicking |
 | D12 | Visitor identity | Random **UUID4** in an `HttpOnly`, `SameSite=Lax` cookie (`nc_visitor`, valid 1 year). No login. | Pseudonymous, zero friction |
 | D13 | Time | Store all timestamps in **UTC**. "Day" and "month" for the stamp rules are computed in **Europe/Madrid**. | Avoids rules breaking around midnight |
-| D14 | NFC | **Reader flow:** each checkpoint has an NFC reader on the Pi (M5Stack Unit RFID 2, I2C). A visitor taps any 13.56 MHz card (campus card, key fob, NTAG sticker). The Pi hashes the UID with a secret salt (`CARD_SALT`) and calls `POST /api/checkins/card` with a device token (`DEVICE_TOKEN`). The card hash is the visitor's pseudonym; the LCD shows the stamp count and the voucher code. The phone flow (`/c/<station_id>` page, cookie) stays available for phones in the same network as the Pi. | The delivered devices are readers, not tags ([#9](https://github.com/julianzangl/NatureCheckpoint/issues/9)). Readers cannot open a URL on a phone and iPhones cannot be read like a card, so cards are the reliable path. Only the salted hash leaves the Pi. |
+| D14 | NFC | **Reader flow:** each checkpoint has an NFC reader on the Pi (M5Stack Unit RFID 2, I2C). A visitor taps any 13.56 MHz card (campus card, key fob, NTAG sticker). The Pi hashes the UID with a secret salt (`CARD_SALT`) and calls `POST /api/checkins/card` with a device token (`DEVICE_TOKEN`). The card hash is the visitor's pseudonym; the LCD shows the stamp count and the voucher code. The phone flow (`/c/<station_id>` page, cookie) stays available for phones in the same network as the Pi: each station has a printed QR code (`tools/make_station_codes.py`) and a passive NFC sticker with that URL. | The delivered devices are readers, not tags ([#9](https://github.com/julianzangl/NatureCheckpoint/issues/9)). Readers cannot open a URL on a phone and iPhones cannot be read like a card, so cards are the reliable path. Only the salted hash leaves the Pi. |
 | D15 | Public URL | **Not used in the MVP.** Phones open the backend in the same network as the Pi (`http://abc.local:8000` or the Pi's IP, e.g. via a phone hotspot). *Future option:* an ngrok static domain in front of backend `:8000`. | The main check-in flow uses the card readers and needs no public URL (D14). One less service to run in the demo. |
 | D16 | External data | **Open-Meteo** (no key): current temperature, humidity, UV index and weather for the park, `GET /api/weather`, cached 10 min, shown on the map page. *Future option:* the Open Data Euskadi air-quality API. | Free, no registration. Euskalmet needs a key and JWT signing. |
 | D17 | Config | Secrets and hosts go in **`.env`**, thresholds in **`config.toml`** (read with `tomllib`) | `.env` stays out of git; thresholds are versioned |
@@ -106,7 +106,7 @@ NatureCheckpoint/
 │   └── stations.json         # seed data for both checkpoints
 ├── docs/
 ├── wiki/
-├── tools/                    # dev helpers: fake_station.py
+├── tools/                    # fake_station.py (test data), make_station_codes.py (QR codes)
 ├── .github/                  # workflows/ci.yml, pull_request_template.md
 ├── pyproject.toml            # ruff + pytest config
 ├── requirements-dev.txt

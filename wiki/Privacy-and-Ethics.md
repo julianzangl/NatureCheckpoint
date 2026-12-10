@@ -40,6 +40,7 @@ What we do about it:
 ## Security notes
 
 - **Cards:** the reader uses the card's UID, which can be copied to another card. This is a known limitation of the MVP. Production would use cards or tags that authenticate every read, e.g. NTAG 424 DNA.
+- **NFC stickers and QR codes** only hold the public URL of the check-in page. A sticker can be copied or, if not locked, overwritten; lock it once the URL is final. Check-ins still need the visitor's cookie and follow the daily stamp rule.
 - **Device token:** card check-ins need `DEVICE_TOKEN`, so only our Pis can call `POST /api/checkins/card`.
 - **Network:** the demo runs in a local network. The backend uses plain HTTP there; a public deployment would need HTTPS.
 - **Secrets:** API keys, tokens and passwords live only in `.env` and are never committed.

@@ -48,10 +48,12 @@ There are two ways to check in:
 
 | | Card at the reader (main flow) | Phone in the browser |
 |---|---|---|
-| How | Tap any 13.56 MHz card (e.g. campus card, key fob, NFC sticker) on the checkpoint's reader | Open `http://<pi>:8000/c/station-1` on a phone in the same network as the Pi |
+| How | Tap any 13.56 MHz card (e.g. campus card, key fob) on the checkpoint's reader | Scan the station's QR code or tap its NFC sticker; both open `http://<pi>:8000/c/<station_id>`. The phone must be in the same network as the Pi. |
 | Pseudonym | Salted SHA-256 hash of the card UID, made on the Pi. The UID never leaves the Pi. | Random UUID in the `nc_visitor` cookie |
 | Request | The Pi calls `POST /api/checkins/card` with a device token | The page calls `POST /api/checkins` |
 | Feedback | LCD, e.g. `Stamp! 4/6` | Web page with progress bar |
+
+`python tools/make_station_codes.py --base-url http://abc.local:8000` writes the QR codes; how to print them and write the NFC stickers: [Wiki → Hardware and Wiring](https://github.com/julianzangl/NatureCheckpoint/wiki/Hardware-and-Wiring#phone-check-in-qr-code-and-nfc-sticker).
 
 Phones cannot be used on the reader itself: a phone shows the reader a new random ID on every tap (and iPhones cannot be read like a card at all). The Pi detects random IDs and does not create a check-in.
 
@@ -178,7 +180,7 @@ NatureCheckpoint/
 │   ├── mosquitto/              # mosquitto.conf, add-user.sh (Docker Compose only)
 │   ├── docker-compose.yml      # server stack on a laptop
 │   └── stations.json           # the two demo checkpoints
-├── tools/fake_station.py       # test data without a Pi
+├── tools/                      # fake_station.py (test data without a Pi), make_station_codes.py (QR codes)
 ├── docs/                       # architecture.md, proposal, assignment
 ├── wiki/                       # source of the GitHub wiki pages
 ├── .github/                    # CI workflow, PR template

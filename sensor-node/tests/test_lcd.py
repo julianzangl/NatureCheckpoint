@@ -93,13 +93,13 @@ def test_unchanged_text_is_not_written_again() -> None:
 
 def test_force_reinitialises_and_rewrites_unchanged_text() -> None:
     fake = FakeJhd1802()
-    display = GroveLcd(fake)
+    display = GroveLcd(fake, sleep=lambda s: fake.calls.append(("sleep", s)))
     display.show("Walk: GOOD", "21C 55%")
     fake.calls.clear()
 
     display.show("Walk: GOOD", "21C 55%", force=True)
 
-    assert fake.calls[:3] == [("cmd", 0x02), ("cmd", 0x0C), ("cmd", 0x28)]
+    assert fake.calls[:4] == [("cmd", 0x28), ("cmd", 0x0C), ("cmd", 0x06), ("cmd", 0x02)]
     assert ("write", pad("Walk: GOOD")) in fake.calls
     assert ("write", pad("21C 55%")) in fake.calls
 
@@ -117,3 +117,14 @@ def test_write_error_is_logged_and_retried_next_time() -> None:
     display.show("Walk: GOOD", "21C 55%")
 
     assert ("write", pad("Walk: GOOD")) in display._lcd.calls
+
+
+def test_force_waits_for_home_before_writing() -> None:
+    fake = FakeJhd1802()
+    display = GroveLcd(fake, sleep=lambda s: fake.calls.append(("sleep", s)))
+
+    display.show("Walk: GOOD", "21C 55%", force=True)
+
+    home = fake.calls.index(("cmd", 0x02))
+    first_cursor = next(i for i, c in enumerate(fake.calls) if c[0] == "cursor")
+    assert any(c[0] == "sleep" and c[1] >= 0.002 for c in fake.calls[home:first_cursor])

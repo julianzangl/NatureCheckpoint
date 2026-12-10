@@ -46,14 +46,15 @@
     const latest = station.latest;
     let html = "<h3>" + escapeHtml(station.name) + "</h3>";
     if (station.description) html += "<small>" + escapeHtml(station.description) + "</small>";
-    if (!latest) return html + "<p>No data yet.</p>";
+    const chart = '<br><a href="/history/' + encodeURIComponent(station.station_id) + '">History chart</a>';
+    if (!latest) return html + "<p>No data yet.</p>" + chart;
     html += "<p><strong>" + (LABELS[latest.condition] || "No rating") + "</strong> for a walk</p>";
     html += "<dl>" +
       "<dt>Temperature</dt><dd>" + value(latest.temperature, " °C") + "</dd>" +
       "<dt>Humidity</dt><dd>" + value(latest.humidity, " %") + "</dd>" +
       "<dt>Light</dt><dd>" + value(latest.light, "") + "</dd>" +
       "</dl>";
-    return html + "<small>Updated " + ago(latest.timestamp, now) + "</small>";
+    return html + "<small>Updated " + ago(latest.timestamp, now) + "</small>" + chart;
   }
 
   async function refresh() {

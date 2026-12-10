@@ -108,3 +108,17 @@ class DailyReport(BaseModel):
     conditions: dict[str, int] = Field(
         description="How many readings had each walk condition", examples=[{"good": 120}]
     )
+
+
+class HistoryPoint(BaseModel):
+    time: datetime = Field(description="End of the time bucket (UTC)")
+    temperature: float | None = Field(description="Average °C in the bucket")
+    humidity: float | None = Field(description="Average % in the bucket")
+    light: float | None = Field(description="Average raw light value in the bucket")
+
+
+class StationHistory(BaseModel):
+    station_id: str = Field(examples=["station-1"])
+    hours: int = Field(description="Time span up to now", examples=[24])
+    bucket_minutes: int = Field(description="Length of one averaging bucket", examples=[10])
+    points: list[HistoryPoint] = Field(description="Oldest first; empty if there is no data")

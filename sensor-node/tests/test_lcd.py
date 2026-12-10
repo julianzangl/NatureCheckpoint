@@ -1,7 +1,14 @@
 import pytest
 
 from nc_sensor.actuators import lcd
-from nc_sensor.actuators.lcd import WIDTH, LogOnlyDisplay, create_display, pad, status_lines
+from nc_sensor.actuators.lcd import (
+    WIDTH,
+    GroveLcd,
+    LogOnlyDisplay,
+    create_display,
+    pad,
+    status_lines,
+)
 
 
 def test_status_lines_show_rating_values_and_hint() -> None:
@@ -57,3 +64,56 @@ def test_missing_lcd_falls_back_to_logging(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(lcd, "GroveLcd", no_lcd)
 
     assert isinstance(create_display(True), LogOnlyDisplay)
+
+
+class FakeJhd1802:
+    def __init__(self) -> None:
+        self.calls: list[tuple] = []
+
+    def textCommand(self, command: int) -> None:
+        self.calls.append(("cmd", command))
+
+    def setCursor(self, row: int, column: int) -> None:
+        self.calls.append(("cursor", row, column))
+
+    def write(self, text: str) -> None:
+        self.calls.append(("write", text))
+
+
+def test_unchanged_text_is_not_written_again() -> None:
+    fake = FakeJhd1802()
+    display = GroveLcd(fake)
+
+    display.show("Walk: GOOD", "21C 55%")
+    written = len(fake.calls)
+    display.show("Walk: GOOD", "21C 55%")
+
+    assert len(fake.calls) == written
+
+
+def test_force_reinitialises_and_rewrites_unchanged_text() -> None:
+    fake = FakeJhd1802()
+    display = GroveLcd(fake)
+    display.show("Walk: GOOD", "21C 55%")
+    fake.calls.clear()
+
+    display.show("Walk: GOOD", "21C 55%", force=True)
+
+    assert fake.calls[:3] == [("cmd", 0x02), ("cmd", 0x0C), ("cmd", 0x28)]
+    assert ("write", pad("Walk: GOOD")) in fake.calls
+    assert ("write", pad("21C 55%")) in fake.calls
+
+
+def test_write_error_is_logged_and_retried_next_time() -> None:
+    class Broken(FakeJhd1802):
+        def write(self, text: str) -> None:
+            raise OSError("remote I/O error")
+
+    fake = Broken()
+    display = GroveLcd(fake)
+
+    display.show("Walk: GOOD", "21C 55%")  # must not raise
+    display._lcd = FakeJhd1802()
+    display.show("Walk: GOOD", "21C 55%")
+
+    assert ("write", pad("Walk: GOOD")) in display._lcd.calls

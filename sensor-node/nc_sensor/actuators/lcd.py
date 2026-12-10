@@ -13,7 +13,7 @@ WIDTH = 16
 
 
 class Display(Protocol):
-    def show(self, line1: str, line2: str) -> None: ...
+    def show(self, line1: str, line2: str, force: bool = False) -> None: ...
     def close(self) -> None: ...
 
 
@@ -35,19 +35,29 @@ def pad(text: str) -> str:
 
 
 class GroveLcd:
-    def __init__(self) -> None:
-        from grove.display.jhd1802 import JHD1802  # Pi only
+    def __init__(self, lcd: Any = None) -> None:
+        if lcd is None:
+            from grove.display.jhd1802 import JHD1802  # Pi only
 
-        self._lcd: Any = JHD1802()
+            lcd = JHD1802()
+        self._lcd: Any = lcd
         self._lock = threading.Lock()
         self._shown: tuple[str, str] | None = None
 
-    def show(self, line1: str, line2: str) -> None:
+    def show(self, line1: str, line2: str, force: bool = False) -> None:
+        """Write both lines. Unchanged text is skipped unless ``force`` is set.
+
+        ``force`` also re-initialises the controller: after a short power loss (loose
+        Grove cable) the LCD comes back blank and display-off, and would stay so while
+        the text does not change.
+        """
         lines = (pad(line1), pad(line2))
         with self._lock:
-            if lines == self._shown:
+            if lines == self._shown and not force:
                 return
             try:
+                if force:
+                    self._init_controller()
                 for row, text in enumerate(lines):
                     self._lcd.setCursor(row, 0)
                     self._lcd.write(text)
@@ -56,12 +66,18 @@ class GroveLcd:
                 logger.warning("LCD write failed: %s", exc)
                 self._shown = None
 
+    def _init_controller(self) -> None:
+        # Same commands as JHD1802.__init__: home, display on without cursor, 2 lines.
+        # No clear, so the redraw does not flicker.
+        for command in (0x02, 0x0C, 0x28):
+            self._lcd.textCommand(command)
+
     def close(self) -> None:
         self.show("NatureCheckpoint", "offline")
 
 
 class LogOnlyDisplay:
-    def show(self, line1: str, line2: str) -> None:
+    def show(self, line1: str, line2: str, force: bool = False) -> None:
         logger.info("LCD | %s | %s", line1, line2)
 
     def close(self) -> None:

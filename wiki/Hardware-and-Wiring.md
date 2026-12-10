@@ -139,3 +139,44 @@ On Grove ports the first pin (yellow wire position) is **SCL**. On D22 that pin 
 Both readers were detected and returned version `0x15` on 26 Nov 2026. Reading a card from Python is still open.
 
 **Limitations:** the readers read cards, key fobs and NTAG stickers. They cannot open a URL on a phone, and iPhones cannot be read like a card.
+
+## Phone check-in: QR code and NFC sticker
+
+The proposal promised that a phone tap opens the web app. The readers above cannot do that, so every station also carries a printed **QR code** and a passive **NFC sticker** (NTAG213 or NTAG215). Both hold the URL of the station's check-in page:
+
+```text
+http://<pi-host>:8000/c/<station_id>
+```
+
+Use the address a phone can reach: the ngrok domain from `PUBLIC_BASE_URL` if it is set up, otherwise the Pi's address on the hotspot, e.g. `http://abc.local:8000` or `http://<pi-ip>:8000`. If the address changes, print new codes and rewrite the stickers.
+
+**Why the reader does not work with phones:** a phone that emulates a card (Apple Pay, Google Wallet, host card emulation) sends a **random UID** that changes with every tap, and the reader cannot push a URL to the phone. A phone tap on the reader therefore cannot identify a visitor or open the web app. The sensor node detects random UIDs (they start with `0x08`), ignores them and shows `Phone/random ID` / `Use a card` on the LCD. Phones use the QR code or the sticker instead; cards and key fobs use the reader.
+
+### Print the QR codes
+
+`tools/make_station_codes.py` reads `deploy/stations.json` and writes one SVG per station:
+
+```bash
+python tools/make_station_codes.py --base-url http://abc.local:8000
+# station-codes/station-1.svg: http://abc.local:8000/c/station-1
+# station-codes/station-2.svg: http://abc.local:8000/c/station-2
+```
+
+`--out <folder>` changes the output folder (default `station-codes/`, ignored by git) and `--stations <file>` the station list.
+
+1. Open the SVG in a browser or an image editor and print it at **at least 3 x 3 cm**, black on white, without scaling it unevenly.
+2. Write the station name under the code, so visitors know where they are.
+3. Scan the print with a phone camera before you put it up; it must open the check-in page of the right station.
+4. Fix it at the station next to the reader, out of direct rain (or in a plastic sleeve).
+
+### Write the NFC sticker
+
+Use the free app **NFC Tools** (Android and iPhone; on an iPhone, writing needs an iPhone 7 or newer):
+
+1. Open NFC Tools, tab **Write**.
+2. **Add a record** → **URL / URI**. Enter the URL of the station, e.g. `http://abc.local:8000/c/station-1`, and confirm.
+3. Tap **Write** and hold the phone on the sticker until the app confirms.
+4. Tab **Read**: tap the sticker again and check that the record is the right URL.
+5. Optional, once the URL is final: **Other** → **Lock tag**, so nobody can overwrite it. This cannot be undone.
+
+Put the sticker next to the QR code, not on the reader, so a phone tap on the sticker is not mistaken for a card tap. The sticker can be copied, see [Privacy and Ethics](Privacy-and-Ethics).

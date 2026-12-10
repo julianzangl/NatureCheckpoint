@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Mapping
+import time
+from collections.abc import Callable, Mapping
 from typing import Any, Protocol
 
 logger = logging.getLogger(__name__)
@@ -35,12 +36,13 @@ def pad(text: str) -> str:
 
 
 class GroveLcd:
-    def __init__(self, lcd: Any = None) -> None:
+    def __init__(self, lcd: Any = None, sleep: Callable[[float], None] = time.sleep) -> None:
         if lcd is None:
             from grove.display.jhd1802 import JHD1802  # Pi only
 
             lcd = JHD1802()
         self._lcd: Any = lcd
+        self._sleep = sleep
         self._lock = threading.Lock()
         self._shown: tuple[str, str] | None = None
 
@@ -67,10 +69,13 @@ class GroveLcd:
                 self._shown = None
 
     def _init_controller(self) -> None:
-        # Same commands as JHD1802.__init__: home, display on without cursor, 2 lines.
-        # No clear, so the redraw does not flicker.
-        for command in (0x02, 0x0C, 0x28):
+        # After a power loss the controller is back in its reset state: one line, display off.
+        # Function set (2 lines), display on without cursor, entry mode left to right, home.
+        # Home needs about 1.5 ms; a command sent while the controller is busy is dropped,
+        # so wait before writing. No clear, so the redraw does not flicker.
+        for command in (0x28, 0x0C, 0x06, 0x02):
             self._lcd.textCommand(command)
+        self._sleep(0.005)
 
     def close(self) -> None:
         self.show("NatureCheckpoint", "offline")

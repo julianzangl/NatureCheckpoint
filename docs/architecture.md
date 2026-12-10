@@ -90,9 +90,9 @@ NatureCheckpoint/
 │   │   ├── main.py           # FastAPI app, routers, /health
 │   │   ├── routers/          # stations, checkins, progress, reports, weather, pages, map_page
 │   │   ├── models.py         # SQLModel tables
-│   │   ├── services/         # rules, rewards, ratelimit, stations, influx, reports, weather, retention
-│   │   ├── templates/        # Jinja2 pages (check-in, progress, map, privacy)
-│   │   └── static/           # map.js, map.css
+│   │   ├── services/         # rules, rewards, ratelimit, stations, influx, history, reports, weather, retention
+│   │   ├── templates/        # Jinja2 pages (check-in, progress, map, history, privacy)
+│   │   └── static/           # map.js, map.css, history.js
 │   ├── ingest/
 │   │   └── main.py           # MQTT → InfluxDB
 │   ├── tests/
@@ -164,15 +164,17 @@ Agree on these first. Then everyone can work in parallel with test data.
 | `POST` | `/api/checkins/card` | header `Authorization: Bearer <DEVICE_TOKEN>`, body `{ station_id, card_hash }` → same response as `/api/checkins`. `401` for a wrong device token. |
 | `GET` | `/api/progress` | `{ month, stamps, goal, stations_visited, stations_missing, reward_status, voucher_code? }` |
 | `GET` | `/api/weather` | `{ temperature, humidity, uv_index, weather_code, description, time, source }` (Open-Meteo, cached 10 min; `503` if unavailable) |
+| `GET` | `/api/stations/<station_id>/history?hours=24` | `{ station_id, hours, bucket_minutes, points: [ { time, temperature, humidity, light } ] }`: averages per bucket, at most about 150 points, `hours` 1 to 168; `404` unknown station, `503` if InfluxDB is unavailable |
 | `GET` | `/api/reports/daily?station_id=&date=` | `{ station_id, date, samples, temperature: { avg, median, min, max, trend } \| null, humidity, light, conditions: { good: n, ... } }` |
 
 Web pages (HTML, same app):
 
 | Path | Page |
 |---|---|
-| `/c/<station_id>` | Check-in page (opened by NFC). Sends `POST /api/checkins`. |
+| `/c/<station_id>` | Check-in page for phones. Sends `POST /api/checkins`. |
 | `/progress` | Monthly progress |
 | `/map` | Map of the checkpoints |
+| `/history/<station_id>` | Sensor history chart (Chart.js), loads the history endpoint |
 | `/privacy` | Privacy notice |
 
 Phone visitors are identified by the `nc_visitor` cookie, not by a field in the request body. Card visitors are identified by `card_hash` (salted SHA-256 of the card UID, made on the Pi).

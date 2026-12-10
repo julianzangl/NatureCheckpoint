@@ -164,10 +164,10 @@ NatureCheckpoint/
 │   ├── app/
 │   │   ├── main.py             # FastAPI app, /health, start-up (seed, retention)
 │   │   ├── routers/            # stations, checkins, progress, reports, weather, pages, map
-│   │   ├── services/           # rules, rewards, ratelimit, stations, influx, reports, weather, retention
+│   │   ├── services/           # rules, rewards, ratelimit, stations, influx, history, reports, weather, retention
 │   │   ├── models.py           # SQLModel tables
-│   │   ├── templates/          # check-in, progress, map, privacy pages
-│   │   └── static/             # map.js, map.css
+│   │   ├── templates/          # check-in, progress, map, history, privacy pages
+│   │   └── static/             # map.js, map.css, history.js
 │   ├── ingest/                 # mqtt-ingest: MQTT → InfluxDB
 │   ├── tests/
 │   ├── Dockerfile
@@ -235,10 +235,11 @@ Then open `http://<pi>:8000/map`, `http://<pi>:8000/docs` and Grafana on `http:/
 | `POST` | `/api/checkins` | Collect a stamp with the phone (cookie) |
 | `POST` | `/api/checkins/card` | Collect a stamp with a card (sent by the Pi, device token) |
 | `GET` | `/api/progress` | Monthly stamps and reward status of the visitor |
+| `GET` | `/api/stations/{station_id}/history` | Sensor history for the chart (averages per time bucket, `?hours=1…168`) |
 | `GET` | `/api/reports/daily` | Daily average, median, min, max and trend per sensor |
 | `GET` | `/api/weather` | Current regional weather from Open-Meteo (cached 10 min) |
 
-**Web pages:** `/c/<station_id>` (check-in), `/progress`, `/map` (Leaflet map) and `/privacy`.
+**Web pages:** `/c/<station_id>` (check-in), `/progress`, `/map` (Leaflet map), `/history/<station_id>` (Chart.js line chart of the last 6 h, 24 h or 7 days, linked from the map) and `/privacy`.
 
 Sensor readings do not go through REST. They arrive via MQTT.
 

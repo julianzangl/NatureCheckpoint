@@ -80,6 +80,20 @@ The check-in counts come from the `checkins` measurement, which the backend writ
 
 Tapping a marker shows the name, the latest temperature, humidity and light, and "updated x min ago". On phones the map fills most of the screen. Files: `backend/app/templates/map.html`, `backend/app/static/map.js`, `backend/app/static/map.css`.
 
+### History chart
+
+`/history/<station_id>` in the web app ([#53](https://github.com/julianzangl/NatureCheckpoint/issues/53)), linked as *History chart* from every marker popup on the map. A Chart.js 4.4 line chart shows temperature and humidity (left axis) and light (right axis, 0 to 1000) for the last **6 h, 24 h or 7 days**.
+
+The page loads `GET /api/stations/<station_id>/history?hours=24`. The backend (`app/services/history.py`) asks InfluxDB for the average of each sensor per time bucket (`aggregateWindow(fn: mean)`). The bucket is chosen so that the chart has at most about 150 points:
+
+| Time span | Bucket |
+|---|---|
+| 6 h | 5 min |
+| 24 h | 10 min |
+| 7 days | 2 h |
+
+Buckets without data are left out, so a sensor outage shows as a jump, not as made-up values. If InfluxDB is not reachable, the endpoint answers `503` and the page shows a short message.
+
 ## Analytics
 
 ([#25](https://github.com/julianzangl/NatureCheckpoint/issues/25))

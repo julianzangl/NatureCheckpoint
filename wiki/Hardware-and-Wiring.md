@@ -10,7 +10,7 @@ The demo park has **two checkpoints**. Each one has the hardware below.
 | Grove Base HAT | I2C (ADC) | Grove ports and analogue inputs | - | [#3](https://github.com/julianzangl/NatureCheckpoint/issues/3) |
 | Temperature & humidity sensor | Digital GPIO (Grove DHT11) | Comfort rating | Must be shaded from direct sun | [#4](https://github.com/julianzangl/NatureCheckpoint/issues/4) |
 | Light sensor | Analogue | Sun / shade context | Relative values only | [#5](https://github.com/julianzangl/NatureCheckpoint/issues/5) |
-| LED bar or RGB LED | Digital GPIO | Shows walk rating and sensor faults | General information only | [#8](https://github.com/julianzangl/NatureCheckpoint/issues/8) |
+| Status LED (Grove Red LED Button) | Digital GPIO | Shows walk rating and sensor faults | General information only | [#8](https://github.com/julianzangl/NatureCheckpoint/issues/8) |
 | NFC reader (M5Stack Unit RFID 2) | I2C | Check-in | Reads 13.56 MHz cards and tags; iPhones cannot be read like a card | [#9](https://github.com/julianzangl/NatureCheckpoint/issues/9) |
 | Barometer *(planned)* | I2C | Pressure trend | Not a weather forecast | [#27](https://github.com/julianzangl/NatureCheckpoint/issues/27) |
 | Sound level sensor *(planned)* | Analogue | Relative noise level | Never records audio | [#27](https://github.com/julianzangl/NatureCheckpoint/issues/27) |
@@ -24,14 +24,14 @@ The set covers the three sensor types required by the course:
 
 ## Connections
 
-> **TBD.** Fill in the exact models once wired. The ports below are the defaults from [docs/architecture.md](https://github.com/julianzangl/NatureCheckpoint/blob/main/docs/architecture.md#6-hardware-defaults). Change them here if your kit differs.
+The final wiring of the demo. In the demo one Raspberry Pi hosts both checkpoints (see [docs/architecture.md](https://github.com/julianzangl/NatureCheckpoint/blob/main/docs/architecture.md#6-hardware-defaults), D22): the sensors, the LED and the LCD serve both stations, and each station has its own NFC reader.
 
-| Component | Exact model | Default Grove port | Library | Checkpoint 1 | Checkpoint 2 |
+| Component | Exact model | Grove port | Library | Checkpoint 1 | Checkpoint 2 |
 |---|---|---|---|---|---|
-| Temperature & humidity | Grove Temperature & Humidity Sensor (DHT11) | **D18** (data on GPIO18, GPIO19 unused) | grove.py DHT driver (lab driver) | ☐ | ☐ |
-| Light | Grove Light Sensor (photoresistor) | **A2** (signal on ADC channel 2, channel 3 unused) | grove.py ADC | ☐ | ☐ |
-| LED bar / RGB LED | TBD | D16 | gpiozero | ☐ | ☐ |
-| LCD 16x2 | Grove 16x2 LCD, white on blue (`0x3E`) | **I2C** (bus 1) | grove.py | ☑ | ☐ |
+| Temperature & humidity | Grove Temperature & Humidity Sensor (DHT11) | **D18** (data on GPIO18, GPIO19 unused) | own lgpio driver (`sensors/dht_lgpio.py`) | ☑ | ☑ (shared) |
+| Light | Grove Light Sensor (photoresistor) | **A2** (signal on ADC channel 2, channel 3 unused) | grove.py ADC (HAT at I2C `0x08`) | ☑ | ☑ (shared) |
+| Status LED | Grove Red LED Button (LED on GPIO16, button on GPIO17 unused) | **D16** | gpiozero (`[led] type = "single"`) | ☑ | ☑ (shared) |
+| LCD 16x2 | Grove 16x2 LCD (JHD1802), white on blue (`0x3E`) | **I2C** (bus 1) | grove.py | ☑ | ☑ (shared) |
 | NFC reader 1 | M5Stack Unit RFID 2, WS1850S (`0x28`) | **I2C** (bus 1) | RC522-compatible, over I2C | ☑ | - |
 | NFC reader 2 | M5Stack Unit RFID 2, WS1850S (`0x28`) | **D22** (software I2C, bus 3) | RC522-compatible, over I2C | - | ☑ |
 
@@ -46,7 +46,7 @@ Add a photo or diagram of the wiring of each checkpoint here.
 | Model | Grove Temperature & Humidity Sensor, DHT11 (single-wire digital) |
 | Grove port | **D18** on the Base HAT. The socket carries GPIO18 and GPIO19; the DHT data line is GPIO18. |
 | Code | `sensor-node/nc_sensor/sensors/temp_humidity.py`, class `TempHumiditySensor` |
-| Driver | `grove.grove_temperature_humidity_sensor.DHT` from grove.py (same as in the labs) |
+| Driver | Our own lgpio driver, `sensor-node/nc_sensor/sensors/dht_lgpio.py`. grove.py has no DHT11 module, and RPi.GPIO-based drivers miss edges on the Pi 5. |
 | Range accepted | -20 to 50 °C, 0 to 100 % (other values are dropped as implausible) |
 
 `TempHumiditySensor().read()` returns `{"temperature": float | None, "humidity": float | None}` in °C and %. A failed read is retried 3 times with 2 s between tries (the DHT11 needs at least 1 s between reads). After that both values are `None`; the sensor never raises into the main loop.
@@ -139,3 +139,44 @@ On Grove ports the first pin (yellow wire position) is **SCL**. On D22 that pin 
 Both readers were detected and returned version `0x15` on 26 Nov 2026. Reading a card from Python is still open.
 
 **Limitations:** the readers read cards, key fobs and NTAG stickers. They cannot open a URL on a phone, and iPhones cannot be read like a card.
+
+## Phone check-in: QR code and NFC sticker
+
+The proposal promised that a phone tap opens the web app. The readers above cannot do that, so every station also carries a printed **QR code** and a passive **NFC sticker** (NTAG213 or NTAG215). Both hold the URL of the station's check-in page:
+
+```text
+http://<pi-host>:8000/c/<station_id>
+```
+
+Use the address a phone can reach: the ngrok domain from `PUBLIC_BASE_URL` if it is set up, otherwise the Pi's address on the hotspot, e.g. `http://abc.local:8000` or `http://<pi-ip>:8000`. If the address changes, print new codes and rewrite the stickers.
+
+**Why the reader does not work with phones:** a phone that emulates a card (Apple Pay, Google Wallet, host card emulation) sends a **random UID** that changes with every tap, and the reader cannot push a URL to the phone. A phone tap on the reader therefore cannot identify a visitor or open the web app. The sensor node detects random UIDs (they start with `0x08`), ignores them and shows `Phone/random ID` / `Use a card` on the LCD. Phones use the QR code or the sticker instead; cards and key fobs use the reader.
+
+### Print the QR codes
+
+`tools/make_station_codes.py` reads `deploy/stations.json` and writes one SVG per station:
+
+```bash
+python tools/make_station_codes.py --base-url http://abc.local:8000
+# station-codes/station-1.svg: http://abc.local:8000/c/station-1
+# station-codes/station-2.svg: http://abc.local:8000/c/station-2
+```
+
+`--out <folder>` changes the output folder (default `station-codes/`, ignored by git) and `--stations <file>` the station list.
+
+1. Open the SVG in a browser or an image editor and print it at **at least 3 x 3 cm**, black on white, without scaling it unevenly.
+2. Write the station name under the code, so visitors know where they are.
+3. Scan the print with a phone camera before you put it up; it must open the check-in page of the right station.
+4. Fix it at the station next to the reader, out of direct rain (or in a plastic sleeve).
+
+### Write the NFC sticker
+
+Use the free app **NFC Tools** (Android and iPhone; on an iPhone, writing needs an iPhone 7 or newer):
+
+1. Open NFC Tools, tab **Write**.
+2. **Add a record** → **URL / URI**. Enter the URL of the station, e.g. `http://abc.local:8000/c/station-1`, and confirm.
+3. Tap **Write** and hold the phone on the sticker until the app confirms.
+4. Tab **Read**: tap the sticker again and check that the record is the right URL.
+5. Optional, once the URL is final: **Other** → **Lock tag**, so nobody can overwrite it. This cannot be undone.
+
+Put the sticker next to the QR code, not on the reader, so a phone tap on the sticker is not mistaken for a card tap. The sticker can be copied, see [Privacy and Ethics](Privacy-and-Ethics).

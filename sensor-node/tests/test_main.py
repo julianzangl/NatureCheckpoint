@@ -14,9 +14,11 @@ THRESHOLDS = {
 class FakeDisplay:
     def __init__(self) -> None:
         self.shown: list[tuple[str, str]] = []
+        self.forced: list[bool] = []
 
-    def show(self, line1: str, line2: str) -> None:
+    def show(self, line1: str, line2: str, force: bool = False) -> None:
         self.shown.append((line1, line2))
+        self.forced.append(force)
 
     def close(self) -> None:
         pass
@@ -43,6 +45,25 @@ def test_status_is_shown_right_away(clock: FakeClock) -> None:
     Screen(display).status(("Walk: GOOD", "21C 55%"))
 
     assert display.shown == [("Walk: GOOD", "21C 55%")]
+
+
+def test_status_forces_a_redraw_of_unchanged_text(clock: FakeClock) -> None:
+    display = FakeDisplay()
+    screen = Screen(display)
+
+    screen.status(("Walk: GOOD", "21C 55%"))
+    screen.status(("Walk: GOOD", "21C 55%"))
+
+    assert display.forced == [True, True]
+
+
+def test_refresh_does_not_force(clock: FakeClock) -> None:
+    display = FakeDisplay()
+    screen = Screen(display)
+
+    screen.refresh()
+
+    assert display.forced == [False]
 
 
 def test_flash_holds_the_display(clock: FakeClock) -> None:

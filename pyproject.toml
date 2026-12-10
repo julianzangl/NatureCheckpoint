@@ -12,6 +12,6 @@ select = ["E", "F", "I", "UP", "B"]
 known-first-party = ["app", "ingest", "nc_sensor"]
 
 [tool.pytest.ini_options]
-testpaths = ["backend/tests", "sensor-node/tests"]
-pythonpath = ["backend", "sensor-node"]
+testpaths = ["backend/tests", "sensor-node/tests", "tools/tests"]
+pythonpath = ["backend", "sensor-node", "tools"]
 addopts = "--import-mode=importlib"

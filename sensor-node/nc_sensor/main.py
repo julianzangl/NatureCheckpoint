@@ -61,10 +61,11 @@ class Screen:
         self._lock = threading.Lock()
 
     def status(self, lines: tuple[str, str]) -> None:
+        """Called once per sample: redraws even unchanged text, so a reset LCD recovers."""
         with self._lock:
             self._status = lines
             if time.monotonic() >= self._hold_until:
-                self.display.show(*lines)
+                self.display.show(*lines, force=True)
 
     def flash(self, lines: tuple[str, str], seconds: float = CHECKIN_DISPLAY_S) -> None:
         with self._lock:

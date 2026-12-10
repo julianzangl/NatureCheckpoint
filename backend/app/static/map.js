@@ -46,7 +46,8 @@
     const latest = station.latest;
     let html = "<h3>" + escapeHtml(station.name) + "</h3>";
     if (station.description) html += "<small>" + escapeHtml(station.description) + "</small>";
-    const chart = '<br><a href="/history/' + encodeURIComponent(station.station_id) + '">History chart</a>';
+    const id = encodeURIComponent(station.station_id);
+    const chart = '<br><a href="/history/' + id + '">History chart</a> · <a href="/qr/' + id + '">Check-in QR code</a>';
     if (!latest) return html + "<p>No data yet.</p>" + chart;
     html += "<p><strong>" + (LABELS[latest.condition] || "No rating") + "</strong> for a walk</p>";
     html += "<dl>" +

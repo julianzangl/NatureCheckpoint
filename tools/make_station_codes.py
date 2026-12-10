@@ -5,7 +5,7 @@ The station list comes from deploy/stations.json. Each code encodes
 
 Examples (from the repository root, with the dev venv active):
     python tools/make_station_codes.py --base-url http://abc.local:8000
-    python tools/make_station_codes.py --base-url https://example.ngrok-free.app --out codes/
+    python tools/make_station_codes.py --base-url http://192.168.1.20:8000 --out codes/
 """
 
 import argparse

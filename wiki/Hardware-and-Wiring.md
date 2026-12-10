@@ -89,12 +89,10 @@ python -m nc_sensor.sensors.light --channel 0   # if the sensor is moved to A0
 
 | Situation | Measured value | Level |
 |---|---|---|
-| Sensor covered / dark room | TBD | dark |
-| Room light | TBD | shade |
-| Shade outdoors | TBD | shade |
-| Direct sunlight | TBD | sun |
+| Demo room, ceiling light (10 Dec 2026) | 690 to 705 | sun |
+| Demo room, lowest value of the day | 387 | shade |
 
-Current thresholds: `dark_below = 100`, `sun_above = 600`. These are first estimates; replace them and the `TBD` values with the measurements from the Pi.
+Thresholds: `dark_below = 100`, `sun_above = 600`. Indoors the room light is already above `sun_above`, so the level shows `sun`; the walk rating does not use the light level. Outdoor values were not measured, since the MVP runs indoors. Raise `sun_above` if the checkpoint is used outdoors.
 
 ## Notes
 
@@ -136,7 +134,7 @@ On Grove ports the first pin (yellow wire position) is **SCL**. On D22 that pin 
 /usr/sbin/i2cget -y 3 0x28 0x37
 ```
 
-Both readers were detected and returned version `0x15` on 26 Nov 2026. Reading a card from Python is still open.
+Both readers were detected and returned version `0x15` on 26 Nov 2026. Card reading from Python works since 3 Dec 2026 (`sensors/nfc.py`, see [Sensor Node](Sensor-Node#nfc-card-check-in-and-lcd)).
 
 **Limitations:** the readers read cards, key fobs and NTAG stickers. They cannot open a URL on a phone, and iPhones cannot be read like a card.
 
@@ -148,7 +146,7 @@ The proposal promised that a phone tap opens the web app. The readers above cann
 http://<pi-host>:8000/c/<station_id>
 ```
 
-Use the address a phone can reach: the ngrok domain from `PUBLIC_BASE_URL` if it is set up, otherwise the Pi's address on the hotspot, e.g. `http://abc.local:8000` or `http://<pi-ip>:8000`. If the address changes, print new codes and rewrite the stickers.
+Use the address a phone in the same network can reach, e.g. `http://abc.local:8000` or `http://<pi-ip>:8000` on a phone hotspot. There is no public URL in the MVP (D15 in docs/architecture.md). If the address changes, print new codes and rewrite the stickers.
 
 **Why the reader does not work with phones:** a phone that emulates a card (Apple Pay, Google Wallet, host card emulation) sends a **random UID** that changes with every tap, and the reader cannot push a URL to the phone. A phone tap on the reader therefore cannot identify a visitor or open the web app. The sensor node detects random UIDs (they start with `0x08`), ignores them and shows `Phone/random ID` / `Use a card` on the LCD. Phones use the QR code or the sticker instead; cards and key fobs use the reader.
 

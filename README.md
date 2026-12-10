@@ -239,7 +239,7 @@ Then open `http://<pi>:8000/map`, `http://<pi>:8000/docs` and Grafana on `http:/
 | `GET` | `/api/reports/daily` | Daily average, median, min, max and trend per sensor |
 | `GET` | `/api/weather` | Current regional weather from Open-Meteo (cached 10 min) |
 
-**Web pages:** `/c/<station_id>` (check-in), `/progress`, `/map` (Leaflet map), `/history/<station_id>` (Chart.js line chart of the last 6 h, 24 h or 7 days, linked from the map) and `/privacy`.
+**Web pages:** `/c/<station_id>` (check-in), `/qr/<station_id>` and `/qr` (check-in QR codes to scan with a phone, linked from the map), `/progress`, `/map` (Leaflet map), `/history/<station_id>` (Chart.js line chart of the last 6 h, 24 h or 7 days, linked from the map) and `/privacy`.
 
 Sensor readings do not go through REST. They arrive via MQTT.
 

@@ -20,6 +20,7 @@ What it does:
 | `POST` | `/api/checkins` | Visitor ID | Collect a stamp with the phone | [#16](https://github.com/julianzangl/NatureCheckpoint/issues/16) |
 | `POST` | `/api/checkins/card` | Device token | Collect a stamp with a card at a checkpoint reader | [#9](https://github.com/julianzangl/NatureCheckpoint/issues/9) |
 | `GET` | `/api/progress` | Visitor ID | Monthly stamps, visited stations, reward status | [#19](https://github.com/julianzangl/NatureCheckpoint/issues/19) |
+| `GET` | `/api/stations/{station_id}/history` | - | Averages per time bucket for the history chart (`?hours=1…168`, default 24) | [#53](https://github.com/julianzangl/NatureCheckpoint/issues/53) |
 | `GET` | `/api/reports/daily` | - | Daily avg / median / min / max / trend | [#25](https://github.com/julianzangl/NatureCheckpoint/issues/25) |
 | `GET` | `/api/weather` | - | Regional weather from Open-Meteo (cached 10 min) | [#26](https://github.com/julianzangl/NatureCheckpoint/issues/26) |
 
@@ -34,6 +35,7 @@ Served by the same FastAPI app (Jinja2 templates):
 | `/c/<station_id>` | Check-in page for phones in the same network as the Pi | [#18](https://github.com/julianzangl/NatureCheckpoint/issues/18) |
 | `/progress` | Monthly progress | [#19](https://github.com/julianzangl/NatureCheckpoint/issues/19) |
 | `/map` | Checkpoint map | [#23](https://github.com/julianzangl/NatureCheckpoint/issues/23) |
+| `/history/<station_id>` | Sensor history chart | [#53](https://github.com/julianzangl/NatureCheckpoint/issues/53) |
 | `/privacy` | Privacy notice | [#34](https://github.com/julianzangl/NatureCheckpoint/issues/34) |
 
 ### Examples

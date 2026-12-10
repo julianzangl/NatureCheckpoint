@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}History · {{ station.name }} · NatureCheckpoint{% endblock %}
+
+{% block content %}
+<hgroup>
+  <h1>{{ station.name }}</h1>
+  <p>Temperature, humidity and light at this checkpoint, averaged per time slot.</p>
+</hgroup>
+
+<form id="range" role="group" aria-label="Time span">
+  <button type="button" data-hours="6" class="outline">6 h</button>
+  <button type="button" data-hours="24">24 h</button>
+  <button type="button" data-hours="168" class="outline">7 days</button>
+</form>
+
+<article>
+  <div class="chart-box"><canvas id="chart" aria-label="Line chart of the sensor history" role="img"></canvas></div>
+  <p id="history-status" class="status" aria-live="polite">Loading…</p>
+</article>
+
+<p><a href="/map">← Back to the map</a></p>
+{% endblock %}
+
+{% block head %}
+<style>
+  .chart-box { position: relative; height: 60vh; min-height: 280px; }
+  .status { font-size: 0.875rem; color: var(--pico-muted-color, #666); margin-bottom: 0; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+        integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC" crossorigin="anonymous"></script>
+<script>window.NC_STATION_ID = {{ station.station_id | tojson }};</script>
+<script src="{{ url_for('static', path='history.js') }}"></script>
+{% endblock %}

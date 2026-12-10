@@ -5,9 +5,9 @@ Python backend (`backend/` in the repository).
 What it does:
 
 - Serves the REST API.
-- Subscribes to MQTT and stores the readings.
+- Stores the readings: the separate `mqtt-ingest` service (`backend/ingest/`) subscribes to MQTT and writes to InfluxDB.
 - Applies the check-in and reward rules.
-- Fetches external data.
+- Fetches the current weather from Open-Meteo.
 
 > **OpenAPI:** once the backend runs, the interactive API documentation is served at `http://<host>:<port>/docs`, and the raw spec at `/openapi.json`. That spec is the authoritative reference. The tables below are an overview. ([#10](https://github.com/julianzangl/NatureCheckpoint/issues/10))
 
@@ -31,7 +31,7 @@ Served by the same FastAPI app (Jinja2 templates):
 
 | Path | Page | Issue |
 |---|---|---|
-| `/c/<station_id>` | Check-in page, opened by the NFC tag | [#18](https://github.com/julianzangl/NatureCheckpoint/issues/18) |
+| `/c/<station_id>` | Check-in page for phones in the same network as the Pi | [#18](https://github.com/julianzangl/NatureCheckpoint/issues/18) |
 | `/progress` | Monthly progress | [#19](https://github.com/julianzangl/NatureCheckpoint/issues/19) |
 | `/map` | Checkpoint map | [#23](https://github.com/julianzangl/NatureCheckpoint/issues/23) |
 | `/privacy` | Privacy notice | [#34](https://github.com/julianzangl/NatureCheckpoint/issues/34) |

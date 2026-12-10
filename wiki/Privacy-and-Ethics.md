@@ -16,7 +16,7 @@
 - Name, email or phone number
 - GPS location or continuous tracking
 - Camera images
-- Audio. The sound sensor stores only a level.
+- Audio (the checkpoints have no microphone)
 - Advertising or behavioural profiles
 
 A pseudonymous ID combined with station and time can still count as personal data. **Pseudonymous is not anonymous.**
@@ -24,7 +24,7 @@ A pseudonymous ID combined with station and time can still count as personal dat
 What we do about it:
 
 - Store only what the rules need.
-- Hide small groups in public statistics.
+- The operator dashboard shows only counts per station; there are no public statistics in the MVP. Hiding small counts is planned for a public version.
 - Retention: check-ins and vouchers older than 12 months are deleted when the backend starts (`app/services/retention.py`, [#34](https://github.com/julianzangl/NatureCheckpoint/issues/34)). Readings expire after 90 days in InfluxDB.
 - Card check-ins: the Pi sends only a salted hash of the card UID (`CARD_SALT` stays on the Pi). The backend cannot recover the card number.
 - The operator statistics (`checkins` measurement) contain no visitor ID.
@@ -39,7 +39,9 @@ What we do about it:
 
 ## Security notes
 
-- **NFC tags:** static NFC tags in the MVP can be copied. This is documented as a known limitation. Production would use NTAG 424 DNA tags, which authenticate every read.
+- **Cards:** the reader uses the card's UID, which can be copied to another card. This is a known limitation of the MVP. Production would use cards or tags that authenticate every read, e.g. NTAG 424 DNA.
+- **Device token:** card check-ins need `DEVICE_TOKEN`, so only our Pis can call `POST /api/checkins/card`.
+- **Network:** the demo runs in a local network. The backend uses plain HTTP there; a public deployment would need HTTPS.
 - **Secrets:** API keys, tokens and passwords live only in `.env` and are never committed.
 
 ## Environmental footprint

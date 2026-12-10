@@ -6,34 +6,33 @@
 
 The system has three parts:
 
-1. **Sensor node.** Python on a Raspberry Pi 5 at each checkpoint. It reads sensors, rates walk conditions, drives the LED and publishes readings.
-2. **Backend.** Python REST API plus MQTT subscriber. It stores data, validates check-ins, applies reward rules and fetches external data.
+1. **Sensor node.** Python on a Raspberry Pi 5. It reads the sensors, rates walk conditions, drives the LED and the LCD, publishes readings and reads the NFC card readers.
+2. **Backend.** FastAPI REST API and web pages, plus the `mqtt-ingest` service that stores the readings. It validates check-ins, applies the reward rules and fetches the weather.
 3. **Frontend.** Mobile web app for visitors (check-in, progress, map) and Grafana dashboards for operators.
 
 ```mermaid
 flowchart LR
-    subgraph CP["Checkpoint (x2) - Raspberry Pi 5"]
+    subgraph CP["Checkpoint - Raspberry Pi 5"]
         S["Grove sensors"] --> SN["Sensor node (Python)"]
-        SN --> LED["LED indicator"]
-        NFC["NFC device"]
+        SN --> LED["Status LED + LCD"]
+        NFC["NFC card readers"] --> SN
     end
     Phone["Visitor phone"]
     SN -- "MQTT / JSON" --> MQ["Mosquitto"]
-    MQ --> BE["Backend REST API"]
-    NFC -.->|tap| Phone
-    Phone -- "HTTPS / REST / JSON" --> BE
-    BE --> TS[("InfluxDB")]
+    MQ --> ING["mqtt-ingest"] --> TS[("InfluxDB")]
+    SN -- "REST: card check-in" --> BE["Backend REST API + web pages"]
+    Phone -- "HTTP / REST / JSON" --> BE
+    TS --> BE
     BE --> DB[("SQLite")]
     TS --> GF["Grafana"]
-    BE --> WEB["Web app + Leaflet map"]
-    EXT["Open-Meteo / Open Data Euskadi"] --> BE
+    EXT["Open-Meteo"] --> BE
 ```
 
 **Where things run:**
 
-- **Server stack** (Mosquitto, `mqtt-ingest`, backend, InfluxDB, Grafana): Docker Compose. It runs on the laptops during development and on the Raspberry Pi of checkpoint 1 for the demo.
-- **Sensor node:** runs natively on each Pi as a `systemd` service.
-- **Public access:** phones reach the backend through an ngrok static HTTPS domain.
+- **Demo:** everything runs natively on one Raspberry Pi with `systemd` (decision D22). Mosquitto, InfluxDB and Grafana are system services from the course labs; backend, `mqtt-ingest` and the sensor node run from the project venv. There is no Docker on the Pi. The Pi carries both card readers and publishes its readings for both checkpoints.
+- **Development:** Docker Compose runs the server stack on a laptop; `tools/fake_station.py` replaces the Pi.
+- **Phones** reach the backend in the same network as the Pi (`http://abc.local:8000` or the Pi's IP). There is no public URL in the MVP.
 
 ## Data flows
 
@@ -45,9 +44,9 @@ sequenceDiagram
     participant N as Sensor node
     participant L as LED
     participant M as MQTT broker
-    participant B as Backend
+    participant B as mqtt-ingest
     participant I as InfluxDB
-    loop every N seconds
+    loop every 10 seconds
         N->>S: read values
         N->>N: validate, drop invalid values
         N->>N: rate good / fair / poor
@@ -58,39 +57,40 @@ sequenceDiagram
     end
 ```
 
-The LED reacts locally, so the checkpoint still gives feedback when the network is down. Readings are buffered locally while the broker is unreachable ([#12](https://github.com/julianzangl/NatureCheckpoint/issues/12)).
+The LED reacts locally, so the checkpoint still gives feedback when the network is down. While the broker is unreachable, the MQTT client queues up to 1000 messages, and every reading is also appended to a local log file (`readings.jsonl`) ([#12](https://github.com/julianzangl/NatureCheckpoint/issues/12)).
 
 ### Stamp flow
 
+**Card at the reader (main flow, [#9](https://github.com/julianzangl/NatureCheckpoint/issues/9)):**
+
 ```mermaid
 sequenceDiagram
-    participant V as Visitor phone
-    participant C as Checkpoint (NFC)
+    participant V as Visitor card
+    participant P as Pi (NFC reader + LCD)
     participant B as Backend
     participant D as SQLite
-    V->>C: tap
-    C-->>V: station URL / station_id
-    V->>B: POST /api/checkins
-    B->>B: validate station, duplicate + rate rules
-    B->>D: store check-in
-    B-->>V: "Stamp 4 of 6 this month"
+    V->>P: tap
+    P->>P: read UID, hash it with CARD_SALT
+    P->>B: POST /api/checkins/card (device token)
+    B->>B: validate station, duplicate + rate rules, reward
+    B->>D: store check-in (and voucher)
+    B-->>P: stamps this month (and voucher code)
+    P-->>V: LCD "Stamp! 4/6"
 ```
 
-**Open point:** the NFC hardware has not arrived yet ([#9](https://github.com/julianzangl/NatureCheckpoint/issues/9)).
+**Phone in the browser:** the visitor opens `/c/<station_id>` on a phone in the same network as the Pi. The page calls `POST /api/checkins`; the visitor is the random ID in the `nc_visitor` cookie. Same rules, the result is shown on the page.
 
-- **Passive NFC tag:** the flow above applies. The phone opens the web app, which sends the check-in.
-- **NFC reader module on the Pi:** the Pi reads the tapped phone or card and sends the check-in to the backend itself.
-
-**Known limitation:** a passive tag cannot tell the checkpoint that a stamp happened, so the confirmation is shown on the phone only.
+Phones cannot use the reader itself: they show it a new random ID on every tap, and iPhones cannot be read like a card. The Pi detects random IDs and creates no check-in.
 
 ## Communication
 
 | Link | Technology | Format |
 |---|---|---|
-| Phone ↔ checkpoint | NFC (ISO 14443 / NDEF) | URL or UID |
-| Sensor node → backend | MQTT (local Mosquitto broker) | JSON |
-| Phone / web app ↔ backend | REST over HTTP(S) | JSON |
-| Backend → external APIs | REST over HTTPS | JSON |
+| Card → checkpoint | NFC (ISO 14443-A), M5Stack Unit RFID 2 over I2C | Card UID (stays on the Pi) |
+| Sensor node → ingest | MQTT (local Mosquitto broker) | JSON |
+| Sensor node → backend | REST over HTTP (card check-in, device token) | JSON |
+| Phone / web app ↔ backend | REST over HTTP, same network | JSON / HTML |
+| Backend → Open-Meteo | REST over HTTPS | JSON |
 
 MQTT runs on a **local broker** (Pi or laptop), because outbound MQTT ports are closed on the campus network.
 
@@ -119,28 +119,31 @@ erDiagram
     VISITOR {
         string visitor_id PK
         datetime created_at
+        string card_hash
     }
     CHECKIN {
         int id PK
         string visitor_id FK
         string station_id FK
-        datetime timestamp
+        datetime ts_utc
+        date local_date
         bool qualifying
     }
     VOUCHER {
-        string code PK
+        int id PK
         string visitor_id FK
         string month
+        string code
         datetime issued_at
     }
 ```
 
 - `READING` lives in **InfluxDB**: `station_id` is a tag, sensor values are fields.
-- All other entities live in **SQLite**.
+- All other entities live in **SQLite**. `card_hash` is only set for card visitors. A partial unique index on `(visitor_id, station_id, local_date)` for qualifying check-ins enforces one stamp per station and day.
 
 ## Key design decisions
 
-The full list (D1–D21) is in [docs/architecture.md](https://github.com/julianzangl/NatureCheckpoint/blob/main/docs/architecture.md#2-decisions).
+The full list (D1–D22) is in [docs/architecture.md](https://github.com/julianzangl/NatureCheckpoint/blob/main/docs/architecture.md#2-decisions).
 
 | Decision | Reason |
 |---|---|
@@ -150,4 +153,5 @@ The full list (D1–D21) is in [docs/architecture.md](https://github.com/julianz
 | SQLite for check-ins | The duplicate rule is a unique index. No extra server. |
 | LED logic on the edge | Feedback works without network |
 | Pseudonymous cookie ID instead of login | Minimal personal data, check-in in seconds |
-| ngrok static domain | Phones can reach the backend from any network; NFC tag URLs stay valid |
+| Card readers on the Pi instead of NFC tags | Works with any card, only a salted hash leaves the Pi, feedback on the LCD |
+| Native systemd deployment on the demo Pi | The Pi already runs the lab services; no Docker needed, same contracts as Docker Compose |

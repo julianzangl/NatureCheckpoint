@@ -178,3 +178,9 @@ A bash script `deploy/pi/health.sh` runs every 60 s via a `systemd` timer. It re
 - Uptime (`/proc/uptime`)
 
 It publishes them with `mosquitto_pub` on `naturecheckpoint/<station_id>/health`. The dashboard marks a station as offline when it stops reporting.
+
+## Testing
+
+- **Unit tests:** `pytest sensor-node/tests` covers the rating, payloads, light levels, LED patterns, LCD texts, NFC UID handling and the check-in client with fakes, without hardware.
+- **Manual checks on the Pi:** `python -m nc_sensor.main --once --debug` reads every sensor once; `python -m nc_sensor.sensors.nfc --bus 1` prints tapped UIDs.
+- **End-to-end test:** the full chain from the sensors over MQTT, InfluxDB and Grafana to the stamp card and voucher was tested on the demo Pi. Steps and results: [docs/e2e-test.md](https://github.com/julianzangl/NatureCheckpoint/blob/main/docs/e2e-test.md).

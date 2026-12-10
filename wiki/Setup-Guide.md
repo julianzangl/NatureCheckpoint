@@ -1,6 +1,6 @@
 # Setup Guide
 
-> Two ways to run the server stack: Docker Compose (section 1) on a laptop or server, or natively on the demo Pi, which already runs Mosquitto, InfluxDB and Grafana (section 2b).
+> Two ways to run the server stack: natively on the demo Pi with systemd, which already runs Mosquitto, InfluxDB and Grafana (sections 2 and 2b, used for the demo), or Docker Compose on a laptop (section 1, development).
 >
 > **Goal:** a new person can reproduce the system by following this page alone.
 
@@ -11,13 +11,14 @@
 | Raspberry Pi 5 | Raspberry Pi OS 64-bit (Debian 13 trixie) |
 | Grove Base HAT + sensors | See [Hardware and Wiring](Hardware-and-Wiring) |
 | Python | 3.11+ (we use 3.13) |
-| Docker + Docker Compose | Runs Mosquitto, `mqtt-ingest`, backend, InfluxDB, Grafana |
-| ngrok account | Free static domain for the NFC URL |
-| Phone with NFC | Android and iPhone for testing |
+| Mosquitto, InfluxDB 2, Grafana | On the demo Pi: system services from the course labs |
+| Docker + Docker Compose | Only for the laptop alternative (section 1) |
+| 13.56 MHz cards | Campus card, key fob or NFC sticker for the card check-in |
+| Phone | Any browser, in the same network as the Pi, for the phone check-in |
 
-## 1. Server stack (laptop or Pi)
+## 1. Server stack with Docker Compose (laptop)
 
-The stack runs Mosquitto, InfluxDB, Grafana, `mqtt-ingest` and the backend in Docker Compose. On Windows, run the commands in Git Bash or WSL.
+For development without the Pi. The stack runs Mosquitto, InfluxDB, Grafana, `mqtt-ingest` and the backend in Docker Compose. On Windows, run the commands in Git Bash or WSL.
 
 1. Clone the repository:
 
@@ -121,11 +122,10 @@ The demo Pi has InfluxDB 2, Grafana and Mosquitto (anonymous, port 1883) install
 
 2. Install the services (step 9 above). Open `http://<pi>:8000/map`, `http://<pi>:8000/docs` and Grafana on `http://<pi>:3000`.
 
-## 3. Public URL and NFC
+## 3. Check-in with cards and phones
 
-1. Reserve the free static domain in the ngrok dashboard.
-2. Set `NGROK_AUTHTOKEN` and `PUBLIC_BASE_URL` in `.env`.
-3. Optional phone flow: write `https://<PUBLIC_BASE_URL>/c/station-1` and `https://<PUBLIC_BASE_URL>/c/station-2` to NTAG stickers, e.g. with the *NFC Tools* app. The main flow uses the card readers on the Pi and needs no public URL ([#9](https://github.com/julianzangl/NatureCheckpoint/issues/9)).
+- **Cards (main flow):** tap any 13.56 MHz card on reader 1 (`station-1`) or reader 2 (`station-2`). The LCD shows `Stamp! 1/6`, then `Stamp! 2/6` and so on. Needs `DEVICE_TOKEN` (same value for sensor node and backend) and `CARD_SALT` in `.env` ([#9](https://github.com/julianzangl/NatureCheckpoint/issues/9)).
+- **Phones:** connect the phone to the same network as the Pi (e.g. the Pi and the phone on one hotspot) and open `http://abc.local:8000/c/station-1` or `http://<pi-ip>:8000/c/station-1`. There is no public URL in the MVP.
 
 ## Configuration
 
@@ -141,8 +141,7 @@ All configuration lives in `.env`, created from `.env.example`. **Never commit `
 | `INFLUXDB_URL`, `INFLUXDB_TOKEN`, `INFLUXDB_ORG`, `INFLUXDB_BUCKET` | Ingest, backend, Grafana | Time-series database. The token becomes the admin token on the first start. |
 | `INFLUXDB_ADMIN_PASSWORD` | InfluxDB | Password of the web UI user `admin` (first start only) |
 | `DATABASE_PATH` | Backend | SQLite file |
-| `PUBLIC_BASE_URL` | Backend, NFC tags | Public HTTPS URL |
-| `NGROK_AUTHTOKEN` | ngrok | ngrok login |
+| `PUBLIC_BASE_URL` | Backend | Base URL of the backend. With `https://` the visitor cookie is set as `Secure`. |
 | `GRAFANA_ADMIN_PASSWORD` | Grafana | Admin login |
 | `STATION_IDS` | Sensor node, `health.sh` | Demo: further station IDs this Pi publishes for |
 | `BACKEND_URL` | Sensor node | Backend address for card check-ins |
@@ -163,7 +162,7 @@ Walk-condition thresholds are not secrets. They are versioned in `sensor-node/co
 | A container exits with `set INFLUXDB_TOKEN in .env` (or similar) | The key is empty in `.env`. |
 | No data in InfluxDB | `docker compose -f deploy/docker-compose.yml logs mqtt-ingest` shows skipped messages and connection errors. |
 | Mosquitto warns that `passwd` is world readable | Harmless on Windows and macOS bind mounts. |
-| Phone cannot open the check-in page | Use the ngrok URL, or put phone and Pi on the same hotspot |
+| Phone cannot open the check-in page | Phone and Pi must be in the same network (eduroam usually blocks this). Use a hotspot and the Pi's IP if `abc.local` does not resolve. |
 | `GPIO busy` for the LED on D16 | Another program uses GPIO16, e.g. the course's `lab5-publisher.service`. Stop it, or run `install-services.sh --stop-lab5`. |
 | Reader 2 not in `i2cdetect -y 3` | SDA and SCL swapped in the overlay line: on Grove ports the first (yellow) pin is SCL, so `i2c_gpio_scl=22`. |
 | LCD shows `Check-in failed` / `Device error` | `DEVICE_TOKEN` differs between the sensor node and the backend `.env`. |

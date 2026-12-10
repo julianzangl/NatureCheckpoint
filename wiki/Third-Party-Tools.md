@@ -6,8 +6,11 @@ Tools chosen in [docs/architecture.md](https://github.com/julianzangl/NatureChec
 
 | Tool | Purpose | Link |
 |---|---|---|
-| grove.py | Grove Base HAT ADC (analogue sensors) and I2C modules | https://github.com/Seeed-Studio/grove.py |
-| gpiozero (+ lgpio) | Digital GPIO on the Raspberry Pi 5 | https://gpiozero.readthedocs.io/ |
+| grove.py | Grove Base HAT ADC (light sensor) and the 16x2 LCD | https://github.com/Seeed-Studio/grove.py |
+| lgpio | Our own DHT11 driver on the Raspberry Pi 5 | https://abyz.me.uk/lg/py_lgpio.html |
+| gpiozero | Status LED | https://gpiozero.readthedocs.io/ |
+| smbus2 | I2C access to the NFC readers (M5Stack Unit RFID 2) | https://pypi.org/project/smbus2/ |
+| rpi-lgpio | `RPi.GPIO` API for grove.py on the Pi 5 | https://pypi.org/project/rpi-lgpio/ |
 
 ## Communication
 
@@ -16,7 +19,6 @@ Tools chosen in [docs/architecture.md](https://github.com/julianzangl/NatureChec
 | Eclipse Mosquitto 2 | Local MQTT broker | https://mosquitto.org/ |
 | paho-mqtt 2.x | MQTT client in Python | https://pypi.org/project/paho-mqtt/ |
 | mosquitto-clients | `mosquitto_pub` in `health.sh` | https://mosquitto.org/ |
-| ngrok | Public HTTPS URL for the NFC tags | https://ngrok.com/ |
 
 ## Backend and web app
 
@@ -41,8 +43,8 @@ Tools chosen in [docs/architecture.md](https://github.com/julianzangl/NatureChec
 
 | Tool | Purpose | Link |
 |---|---|---|
-| Docker Compose | Run the server stack | https://docs.docker.com/compose/ |
-| systemd | Sensor node service, health timer | - |
+| systemd | Demo deployment on the Pi: backend, ingest, sensor node, health timer | - |
+| Docker Compose | Alternative: server stack on a laptop | https://docs.docker.com/compose/ |
 | ruff | Lint and format | https://docs.astral.sh/ruff/ |
 | pytest | Tests | https://docs.pytest.org/ |
 | GitHub Actions | CI on every pull request | https://docs.github.com/actions |
@@ -51,12 +53,13 @@ Tools chosen in [docs/architecture.md](https://github.com/julianzangl/NatureChec
 
 | Source | Data | Link |
 |---|---|---|
-| Open-Meteo | Weather and UV forecast (no key) | https://open-meteo.com/ |
-| Open Data Euskadi | Air quality (no key) | https://opendata.euskadi.eus/catalogo/-/calidad-aire-en-euskadi-2026/ |
-| Bilbao Open Data | Anillo Verde (GR 228) route, optional map overlay | https://www.bilbao.eus/opendata/es/catalogo/dato-anillo-verde |
+| Open-Meteo | Current weather and UV index (no key) | https://open-meteo.com/ |
+
+Open Data Euskadi (air quality) and Bilbao Open Data (Anillo Verde route) were evaluated but are not used in the MVP. See [Data and Dashboards](Data-and-Dashboards#external-data).
 
 ## Other
 
 | Tool | Purpose |
 |---|---|
-| NFC Tools (mobile app) | Write and test NFC tags |
+| i2c-tools | `i2cdetect`, `i2cget` to check the I2C devices on the Pi |
+| httpx | Pi provisioning script (`deploy/pi/provision_native.py`) |

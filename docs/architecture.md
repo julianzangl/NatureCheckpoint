@@ -175,6 +175,7 @@ Web pages (HTML, same app):
 | `/progress` | Monthly progress |
 | `/map` | Map of the checkpoints |
 | `/history/<station_id>` | Sensor history chart (Chart.js), loads the history endpoint |
+| `/qr/<station_id>`, `/qr` | Check-in QR codes (SVG, made with segno). They encode `<base>/c/<station_id>`: `PUBLIC_BASE_URL`, or the address of the request if that is left at localhost. |
 | `/privacy` | Privacy notice |
 
 Phone visitors are identified by the `nc_visitor` cookie, not by a field in the request body. Card visitors are identified by `card_hash` (salted SHA-256 of the card UID, made on the Pi).

@@ -36,6 +36,7 @@ Served by the same FastAPI app (Jinja2 templates):
 | `/progress` | Monthly progress | [#19](https://github.com/julianzangl/NatureCheckpoint/issues/19) |
 | `/map` | Checkpoint map | [#23](https://github.com/julianzangl/NatureCheckpoint/issues/23) |
 | `/history/<station_id>` | Sensor history chart | [#53](https://github.com/julianzangl/NatureCheckpoint/issues/53) |
+| `/qr/<station_id>`, `/qr` | Check-in QR code of one station / of all stations, to scan with a phone or to print. Linked from the map. | [#58](https://github.com/julianzangl/NatureCheckpoint/issues/58) |
 | `/privacy` | Privacy notice | [#34](https://github.com/julianzangl/NatureCheckpoint/issues/34) |
 
 ### Examples

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}{% if stations | length == 1 %}QR code · {{ stations[0][0].name }}{% else %}Check-in QR codes{% endif %} · NatureCheckpoint{% endblock %}
+
+{% block head %}
+<style>
+  .qr-card { text-align: center; break-inside: avoid; }
+  .qr-card .qr { margin: 0 auto 1rem; max-width: 22rem; background: #fff; border-radius: 0.5rem; }
+  .qr-card .qr svg { display: block; width: 100%; height: auto; }
+  .qr-card .url { font-size: 0.875rem; word-break: break-all; }
+  .qr-hint { font-size: 0.875rem; color: var(--pico-muted-color, #666); }
+  @media print {
+    footer, .qr-hint, .no-print { display: none; }
+    .qr-card { page-break-after: always; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<hgroup>
+  <h1>Collect a stamp</h1>
+  <p>Scan the code with your phone camera. It opens the check-in page of the checkpoint.</p>
+</hgroup>
+
+{% for station, code in stations %}
+<article class="qr-card">
+  <header><h2>{{ station.name }}</h2></header>
+  <div class="qr">{{ code.svg | safe }}</div>
+  <p class="url"><a href="{{ code.url }}">{{ code.url }}</a></p>
+</article>
+{% endfor %}
+
+<p class="qr-hint">The phone has to be in the same network as the checkpoint. A card or key fob works on the checkpoint's reader instead.</p>
+<p class="no-print">
+  {% if stations | length == 1 %}<a href="/qr">All stations</a> · {% endif %}<a href="/map">← Back to the map</a>
+</p>
+{% endblock %}
